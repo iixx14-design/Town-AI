@@ -57,21 +57,52 @@ function TownPreview({scene,characters,recRef}) {
   const beatRef={index:-1};
   function box(parent,w,h,d,color,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material||mat(color));m.position.set(x,y,z);parent.add(m);return m;}
   function makeCharacter(p,i){
-   const root=new THREE.Group(),shirt=mat(p.color),skin=mat("#efc49e"),pants=mat("#30394e"),hair=mat(p.hair||"#49352e"),eye=mat("#242832");
-   const torso=new THREE.Group();torso.position.y=1.48;root.add(torso);box(torso,.92,1.05,.46,p.color,0,0,0,shirt);
-   const head=new THREE.Group();head.position.set(0,.68,0);torso.add(head);
-   box(head,.72,.72,.68,"#efc49e",0,.34,0,skin);box(head,.76,.22,.72,p.hair||"#49352e",0,.78,-.015,hair);box(head,.76,.18,.18,p.hair||"#49352e",0,.61,-.27,hair);
-   box(head,.07,.07,.025,"#242832",-.17,.36,.346,eye);box(head,.07,.07,.025,"#242832",.17,.36,.346,eye);
-   function limb(side,arm){const pivot=new THREE.Group();pivot.position.set(side*(arm?.57:.25),arm?.43:-.53,0);torso.add(pivot);
-    const width=arm?.34:.39,depth=arm?.38:.42,upper=.48,lower=arm?.43:.48,material=arm?shirt:pants,color=arm?p.color:"#30394e";
-    box(pivot,width,upper,depth,color,0,-upper/2,0,material);const joint=new THREE.Group();joint.position.y=-upper;pivot.add(joint);box(joint,width*.96,lower,depth,color,0,-lower/2,0,material);
-    if(arm)box(joint,width*.9,.12,depth*.94,"#efc49e",0,-lower+.03,0,skin);return {pivot,joint};
+   // R6 Plus: classic Roblox R6 block proportions, with articulated upper/lower limbs.
+   const root=new THREE.Group(),shirt=mat(p.color||"#5b9de6"),skin=mat(p.skin||"#efc49e"),pants=mat(p.pants||"#30394e"),hair=mat(p.hair||"#49352e"),eye=mat("#242832"),shoe=mat(p.shoes||"#252a35");
+   const torso=new THREE.Group();torso.position.y=1.38;root.add(torso);
+   // Classic R6 torso: broad, square and unmistakably block-shaped.
+   box(torso,1.2,1.2,.62,p.color||"#5b9de6",0,0,0,shirt);
+   // Neck sits under the head without changing the square R6 silhouette.
+   box(torso,.28,.18,.28,p.skin||"#efc49e",0,.68,0,skin);
+   const head=new THREE.Group();head.position.set(0,.78,0);torso.add(head);
+   box(head,.66,.66,.66,p.skin||"#efc49e",0,.33,0,skin);
+   // Hair is built from a cap, fringe and side locks rather than a solid helmet.
+   box(head,.68,.16,.68,p.hair||"#49352e",0,.68,-.015,hair);
+   box(head,.68,.17,.22,p.hair||"#49352e",0,.57,.235,hair);
+   box(head,.16,.32,.42,p.hair||"#49352e",-.27,.43,-.02,hair);
+   box(head,.16,.28,.42,p.hair||"#49352e",.27,.45,-.02,hair);
+   // Simple readable face, placed on the front surface.
+   box(head,.065,.075,.025,"#242832",-.15,.34,.337,eye);box(head,.065,.075,.025,"#242832",.15,.34,.337,eye);
+   box(head,.14,.025,.02,"#9d5e50",0,.19,.342,mat("#9d5e50"));
+   // Optional wearable accessories are separate meshes attached to the head/body.
+   const accessory=String(p.accessory||"").toLowerCase();
+   if(accessory.includes("cap")||accessory.includes("hat")||accessory.includes("beanie")){
+    const hatColor=p.accessoryColor||"#d94e54";
+    box(head,.76,.13,.76,hatColor,0,.79,0,mat(hatColor));
+    box(head,.5,.18,.5,hatColor,0,.91,-.02,mat(hatColor));
+    if(accessory.includes("cap"))box(head,.62,.06,.36,hatColor,0,.75,.32,mat(hatColor));
+   } else if(accessory.includes("headphone")){
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.36,.055,8,24,Math.PI),mat(p.accessoryColor||"#333b50"));band.rotation.z=Math.PI;band.position.set(0,.57,0);head.add(band);
+    box(head,.12,.25,.13,p.accessoryColor||"#333b50",-.36,.4,0);box(head,.12,.25,.13,p.accessoryColor||"#333b50",.36,.4,0);
+   }
+   function limb(side,arm){
+    const upperPivot=new THREE.Group();upperPivot.position.set(side*(arm?.91:.3),arm?.48:-.62,0);torso.add(upperPivot);
+    const width=arm?.6:.6,depth=arm?.62:.62,segment=.58,material=arm?shirt:pants,color=arm?(p.color||"#5b9de6"):(p.pants||"#30394e");
+    box(upperPivot,width,segment,depth,color,0,-segment/2,0,material);
+    const elbow=new THREE.Group();elbow.position.y=-segment/2;upperPivot.add(elbow);
+    box(elbow,width,segment,depth,color,0,-segment/2,0,material);
+    const end=new THREE.Group();end.position.y=-segment/2;elbow.add(end);
+    if(arm){
+     box(end,.34,.28,.36,p.skin||"#efc49e",0,-.12,0,skin); // simple block hand
+    }else{
+     box(end,.62,.2,.78,p.shoes||"#252a35",0,-.16,.06,shoe); // square shoe
+    }
+    return {pivot:upperPivot,joint:elbow,wrist:end};
    }
    const rig={name:p.name,root,torso,head,leftArm:limb(-1,true),rightArm:limb(1,true),leftLeg:limb(-1,false),rightLeg:limb(1,false),baseX:(i-1)*2.5,phase:i*.7};
    root.position.set(rig.baseX,0,0);world.add(root);rigs.push(rig);
   }
-  (characters||[]).forEach(makeCharacter);
-  const action=(scene?.action||"").toLowerCase(),dialogue=(scene?.dialogue||"").toLowerCase();
+    const action=(scene?.action||"").toLowerCase(),dialogue=(scene?.dialogue||"").toLowerCase();
   const walking=/walk|run|leave|step|approach|move|meet|enter/.test(action);
   const reacting=/freeze|surprise|look up|discover|react|shock|flicker/.test(action);
   const talking=/talk|discuss|read|speaks|says|message|conversation/.test(action)||!!dialogue;
@@ -124,7 +155,7 @@ function TownPreview({scene,characters,recRef}) {
  return <div><div className="preview-canvas" ref={host}><div className="scene-chip">{scene?.place||"Town Square"} · {shotName}</div>{subtitle&&<div className="scene-subtitle">{subtitle}</div>}<div className="preview-bottom"><b>{scene?.title||"Your town story"}</b><span>ANIMATED SCENE</span></div></div><div className="beat-track">{beats.map((b,i)=><span key={i} className={i===activeBeat?"beat active":"beat"} title={b.label} style={{left:(b.at/duration*100)+"%"}}/> )}</div><div className="beat-label">{beats[activeBeat]?.label||"Scene ready"}</div><div className="timeline-controls"><button className="primary" onClick={()=>{if(playing){setPlaying(false);recRef.current?.pause?.();}else{if(time>=duration)recRef.current?.play?.();else{recRef.current?.resume?.();setPlaying(true);}}}}>{playing?"Ⅱ Pause":"▶ Play scene"}</button><input aria-label="Scene timeline" type="range" min="0" max={duration} step=".1" value={time} onChange={e=>{setTime(Number(e.target.value));recRef.current?.seek?.(Number(e.target.value));}}/><span>{time.toFixed(1)}s / {duration}s</span></div></div>;
 }
 export default function App(){
- const [idea,setIdea]=useState("Nobody in town is allowed to sleep after midnight"),[story,setStory]=useState(()=>makeStory("Nobody in town is allowed to sleep after midnight")),[selected,setSelected]=useState(0),[notice,setNotice]=useState("Ready to create"),[recording,setRecording]=useState(false);
+ const [shortFormat,setShortFormat]=useState(true),const [idea,setIdea]=useState("Nobody in town is allowed to sleep after midnight"),[story,setStory]=useState(()=>makeStory("Nobody in town is allowed to sleep after midnight")),[selected,setSelected]=useState(0),[notice,setNotice]=useState("Ready to create"),[recording,setRecording]=useState(false);
  const rendererRef=useRef(null),scene=story.scenes[selected]||story.scenes[0];
  function update(field,value){setStory(s=>({...s,scenes:s.scenes.map((x,i)=>i===selected?{...x,[field]:value}:x)}));}
  const sceneDuration=Math.max(4,Number(scene?.duration)||8);
