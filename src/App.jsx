@@ -59,7 +59,7 @@ function TownPreview({scene,characters,recRef}) {
   function makeCharacter(p,i){
    // R6 Plus: classic Roblox R6 block proportions, with articulated upper/lower limbs.
    const root=new THREE.Group(),shirt=mat(p.color||"#5b9de6"),skin=mat(p.skin||"#efc49e"),pants=mat(p.pants||"#30394e"),hair=mat(p.hair||"#49352e"),eye=mat("#242832"),shoe=mat(p.shoes||"#252a35");
-   const torso=new THREE.Group();torso.position.y=1.38;root.add(torso);
+   const torso=new THREE.Group();torso.position.y=1.2;root.add(torso);
    // Classic R6 torso: broad, square and unmistakably block-shaped.
    box(torso,1.2,1.2,.62,p.color||"#5b9de6",0,0,0,shirt);
    // Neck sits under the head without changing the square R6 silhouette.
@@ -75,7 +75,7 @@ function TownPreview({scene,characters,recRef}) {
    box(head,.065,.075,.025,"#242832",-.15,.34,.337,eye);box(head,.065,.075,.025,"#242832",.15,.34,.337,eye);
    box(head,.14,.025,.02,"#9d5e50",0,.19,.342,mat("#9d5e50"));
    // Optional wearable accessories are separate meshes attached to the head/body.
-   const accessory=String(p.accessory||"").toLowerCase();
+   const accessory=String(p.accessory||(i===0?"beanie":i===1?"headphones":"cap")).toLowerCase();
    if(accessory.includes("cap")||accessory.includes("hat")||accessory.includes("beanie")){
     const hatColor=p.accessoryColor||"#d94e54";
     box(head,.76,.13,.76,hatColor,0,.79,0,mat(hatColor));
@@ -87,7 +87,7 @@ function TownPreview({scene,characters,recRef}) {
    }
    function limb(side,arm){
     const upperPivot=new THREE.Group();upperPivot.position.set(side*(arm?.91:.3),arm?.48:-.62,0);torso.add(upperPivot);
-    const width=arm?.6:.6,depth=arm?.62:.62,segment=.58,material=arm?shirt:pants,color=arm?(p.color||"#5b9de6"):(p.pants||"#30394e");
+    const width=.6,depth=.62,segment=arm?.58:.5,material=arm?shirt:pants,color=arm?(p.color||"#5b9de6"):(p.pants||"#30394e");
     box(upperPivot,width,segment,depth,color,0,-segment/2,0,material);
     const elbow=new THREE.Group();elbow.position.y=-segment/2;upperPivot.add(elbow);
     box(elbow,width,segment,depth,color,0,-segment/2,0,material);
@@ -134,7 +134,7 @@ function TownPreview({scene,characters,recRef}) {
     r.leftArm.pivot.rotation.x=Math.sin(step)*.48*walkBlend+(gesture?-.35+Math.sin(t*5)*.12:0);
     r.rightArm.pivot.rotation.x=-Math.sin(step)*.48*walkBlend+(gesture?-.75+Math.sin(t*5)*.18:0);
     r.leftArm.pivot.rotation.z=.06+(gesture?.22:0);r.rightArm.pivot.rotation.z=-.06-(gesture?.18:0);
-    r.leftArm.joint.rotation.x=gesture?-.35:-.08;r.rightArm.joint.rotation.x=gesture?-.6:-.08;
+    r.leftArm.joint.rotation.x=gesture?-.35:-.08;r.rightArm.joint.rotation.x=gesture?-.6:-.08;r.leftArm.wrist.rotation.x=gesture?-.12:0;r.rightArm.wrist.rotation.x=gesture?-.12:0;
     r.leftLeg.pivot.rotation.x=Math.sin(step)*.62*walkBlend;r.rightLeg.pivot.rotation.x=-Math.sin(step)*.62*walkBlend;
     r.leftLeg.joint.rotation.x=Math.max(0,Math.sin(step))*.48*walkBlend;r.rightLeg.joint.rotation.x=Math.max(0,-Math.sin(step))*.48*walkBlend;
     if(applies&&(beat?.kind==="react"||(reacting&&t>duration*.38))){r.leftArm.pivot.rotation.z=.5;r.rightArm.pivot.rotation.z=-.5;}
