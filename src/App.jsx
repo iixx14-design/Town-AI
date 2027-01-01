@@ -16,9 +16,23 @@ function makeStory(idea) {
  {title:"A strange discovery",place:"Town Square",narration:"Just when everyone thought they understood the rule, a new message appeared.",dialogue:"Mia: Wait... there's another rule?",action:"The characters look up as the town sign changes.",duration:8}
  ]};
 }
+
+function planSceneBeats(scene,duration){
+ const action=(scene?.action||"").trim(), dialogue=(scene?.dialogue||"").trim(), lower=action.toLowerCase(), beats=[];
+ const add=(at,label,kind,shot,caption="")=>beats.push({at:Math.min(duration-.25,Math.max(0,at)),label,kind,shot,caption});
+ add(.15,"Establish the location","establish","wide",scene?.place||"Bellwood");
+ if(/walk|run|leave|step|approach|move|meet|enter|arrive/.test(lower)) add(duration*.22,"Characters move into position","move","tracking");
+ if(/look|notice|read|discover|find|see/.test(lower)) add(duration*.43,"Character notices something","notice","close");
+ if(/talk|discuss|read|speak|say|conversation|message/.test(lower)||dialogue) add(duration*.58,"Dialogue moment","talk","over",dialogue);
+ if(/freeze|surprise|react|shock|flicker|look up|gasp/.test(lower)) add(duration*.76,"Reaction","react","reaction");
+ add(duration*.9,"Hold on the scene","hold","wide");
+ return beats.sort((a,b)=>a.at-b.at);
+}
 function TownPreview({scene,characters,recRef}) {
  const host=useRef(null),[playing,setPlaying]=useState(false),[time,setTime]=useState(0);
- const duration=Math.max(4,Number(scene?.duration)||8);
+ const duration=Math.max(4,Number(scene?.duration)||8),beats=planSceneBeats(scene,duration);
+ const [activeBeat,setActiveBeat]=useState(0),[subtitle,setSubtitle]=useState("");
+ const [shotName,setShotName]=useState("WIDE SHOT");
  useEffect(()=>{setTime(0);setPlaying(false);},[scene]);
  useEffect(()=>{
   const el=host.current;if(!el)return;
@@ -40,6 +54,7 @@ function TownPreview({scene,characters,recRef}) {
   building(-7,-5,4,5,4,"#e8c6a0");building(6,-6,5,6,4,"#e7b98d");building(-9,5,4,3.8,4,"#d6a5a0");building(9,5,4,4.5,4,"#c9b5df");
   const sign=new THREE.Mesh(new THREE.BoxGeometry(3,.8,.15),mat("#684d38"));sign.position.set(0,3,-8);world.add(sign);
   const rigs=[];
+  const beatRef={index:-1};
   function box(parent,w,h,d,color,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material||mat(color));m.position.set(x,y,z);parent.add(m);return m;}
   function makeCharacter(p,i){
    const root=new THREE.Group(),shirt=mat(p.color),skin=mat("#efc49e"),pants=mat("#30394e"),hair=mat(p.hair||"#49352e"),eye=mat("#242832");
@@ -67,8 +82,11 @@ function TownPreview({scene,characters,recRef}) {
    frame=requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/1000);last=now;
    if(active){elapsed+=dt;if(elapsed>=duration){elapsed=duration;active=false;setPlaying(false);}setTime(elapsed);}
    const t=elapsed,progress=t/duration;
+   let bi=0;for(let j=0;j<beats.length;j++){if(t>=beats[j].at)bi=j;else break;}
+   if(beatRef.index!==bi){beatRef.index=bi;const b=beats[bi]||beats[0];setActiveBeat(bi);setSubtitle(b?.kind==="talk"?(b.caption||""):b?.caption||"");setShotName((b?.shot||"wide").toUpperCase()+" SHOT");}
+   const beat=beats[bi]||beats[0];
    rigs.forEach((r,i)=>{
-    const actorWalk=walking?(i===0?1:i===1?.45:0):(i===0?.35:0);
+    const actorWalk=(beat?.kind==="move"||walking)?(i===0?1:i===1?.45:0):0;
     const step=t*5+r.phase,walkBlend=actorWalk*(t<duration*.72?1:Math.max(0,(duration-t)/(duration*.28)));
     const approach=THREE.MathUtils.smoothstep(t,0.5,Math.min(2.6,duration*.42));
     const offset=i===0?(walking?approach*1.35:Math.sin(progress*Math.PI)*.28):i===1?(walking?-approach*.55:0):0;
@@ -80,19 +98,21 @@ function TownPreview({scene,characters,recRef}) {
     r.torso.rotation.x=reacting&&t>duration*.38?-.13:Math.sin(t*1.2+r.phase)*.018;
     r.head.rotation.x=reacting&&t>duration*.38?-.1:Math.sin(t*1.5+r.phase)*.045;
     r.head.rotation.y=Math.sin(t*.8+r.phase)*.1;
-    const gesture=talking&&i===(dialogue.startsWith("noah")?1:0)&&t>duration*.18&&t<duration*.8;
+    const gesture=(beat?.kind==="talk"||talking)&&i===(dialogue.toLowerCase().startsWith("noah")?1:0)&&t>duration*.12&&t<duration*.88;
     r.leftArm.pivot.rotation.x=Math.sin(step)*.48*walkBlend+(gesture?-.35+Math.sin(t*5)*.12:0);
     r.rightArm.pivot.rotation.x=-Math.sin(step)*.48*walkBlend+(gesture?-.75+Math.sin(t*5)*.18:0);
     r.leftArm.pivot.rotation.z=.06+(gesture?.22:0);r.rightArm.pivot.rotation.z=-.06-(gesture?.18:0);
     r.leftArm.joint.rotation.x=gesture?-.35:-.08;r.rightArm.joint.rotation.x=gesture?-.6:-.08;
     r.leftLeg.pivot.rotation.x=Math.sin(step)*.62*walkBlend;r.rightLeg.pivot.rotation.x=-Math.sin(step)*.62*walkBlend;
     r.leftLeg.joint.rotation.x=Math.max(0,Math.sin(step))*.48*walkBlend;r.rightLeg.joint.rotation.x=Math.max(0,-Math.sin(step))*.48*walkBlend;
-    if(reacting&&t>duration*.38){r.leftArm.pivot.rotation.z=.5;r.rightArm.pivot.rotation.z=-.5;}
+    if(beat?.kind==="react"||(reacting&&t>duration*.38)){r.leftArm.pivot.rotation.z=.5;r.rightArm.pivot.rotation.z=-.5;}
    });
    const focusX=rigs.length?rigs.reduce((s,r)=>s+r.root.position.x,0)/rigs.length:0;
    const camX=focusX+Math.sin(progress*Math.PI*2)*.7;
-   camera.position.lerp(new THREE.Vector3(camX+7.5,5.2,10.5),.035);
-   camera.lookAt(focusX,1.55,0);
+   const close=beat?.shot==="close"||beat?.shot==="reaction",over=beat?.shot==="over";
+   const targetCamera=new THREE.Vector3(camX+(close?4.7:over?-5.2:7.5),close?3.2:over?3.8:5.2,close?6.2:over?6.5:10.5);
+   camera.position.lerp(targetCamera,.045);
+   camera.lookAt(focusX+(over?.8:0),1.55,0);
    renderer.render(world,camera);
   };
   frame=requestAnimationFrame(draw);
@@ -100,7 +120,7 @@ function TownPreview({scene,characters,recRef}) {
   return()=>{cancelAnimationFrame(frame);window.removeEventListener("resize",resize);renderer.dispose();if(el.contains(renderer.domElement))el.removeChild(renderer.domElement);if(recRef)recRef.current=null;};
  },[characters,scene,recRef,duration]);
  useEffect(()=>{if(recRef?.current){recRef.current.seek(time);if(playing)recRef.current.playing=true;}},[time]);
- return <div><div className="preview-canvas" ref={host}><div className="scene-chip">{scene?.place||"Town Square"}</div><div className="preview-bottom"><b>{scene?.title||"Your town story"}</b><span>ANIMATED SCENE</span></div></div><div className="timeline-controls"><button className="primary" onClick={()=>{if(playing){setPlaying(false);recRef.current?.pause?.();}else{if(time>=duration)recRef.current?.play?.();else{recRef.current?.resume?.();setPlaying(true);}}}}>{playing?"Ⅱ Pause":"▶ Play scene"}</button><input aria-label="Scene timeline" type="range" min="0" max={duration} step=".1" value={time} onChange={e=>{setTime(Number(e.target.value));recRef.current?.seek?.(Number(e.target.value));}}/><span>{time.toFixed(1)}s / {duration}s</span></div></div>;
+ return <div><div className="preview-canvas" ref={host}><div className="scene-chip">{scene?.place||"Town Square"} · {shotName}</div>{subtitle&&<div className="scene-subtitle">{subtitle}</div>}<div className="preview-bottom"><b>{scene?.title||"Your town story"}</b><span>ANIMATED SCENE</span></div></div><div className="beat-track">{beats.map((b,i)=><span key={i} className={i===activeBeat?"beat active":"beat"} title={b.label} style={{left:(b.at/duration*100)+"%"}}/> )}</div><div className="beat-label">{beats[activeBeat]?.label||"Scene ready"}</div><div className="timeline-controls"><button className="primary" onClick={()=>{if(playing){setPlaying(false);recRef.current?.pause?.();}else{if(time>=duration)recRef.current?.play?.();else{recRef.current?.resume?.();setPlaying(true);}}}}>{playing?"Ⅱ Pause":"▶ Play scene"}</button><input aria-label="Scene timeline" type="range" min="0" max={duration} step=".1" value={time} onChange={e=>{setTime(Number(e.target.value));recRef.current?.seek?.(Number(e.target.value));}}/><span>{time.toFixed(1)}s / {duration}s</span></div></div>;
 }
 export default function App(){
  const [idea,setIdea]=useState("Nobody in town is allowed to sleep after midnight"),[story,setStory]=useState(()=>makeStory("Nobody in town is allowed to sleep after midnight")),[selected,setSelected]=useState(0),[notice,setNotice]=useState("Ready to create"),[recording,setRecording]=useState(false);
@@ -111,6 +131,6 @@ export default function App(){
  <main className="main"><header className="topbar"><div><span className="crumb">WORKSPACE /</span> EPISODE BUILDER</div><div className="top-actions"><span className="plan">PROTOTYPE</span><span className="status-dot"/> {notice}</div></header><div className="content"><div className="heading"><div><div className="eyebrow">YOUR NEXT SHORT-FORM STORY</div><h1>Create a town story.</h1><p>Build a Roblox-style episode, one scene at a time.</p></div><button className="export" onClick={capture} disabled={recording}>{recording?"Recording…":"⇩  Export preview"}</button></div>
  <section className="idea panel"><div className="panel-title"><div><span className="number">01</span><b>Story idea</b></div><small>START WITH A SIMPLE PREMISE</small></div><textarea value={idea} onChange={e=>setIdea(e.target.value)} placeholder="What happens in your town?"/><div className="idea-footer"><span>Describe the rule, mystery, or event that starts your episode.</span><button className="primary" onClick={()=>{setStory(makeStory(idea));setSelected(0);setNotice("New story generated locally");}}>✦ Generate story</button></div></section>
  <div className="workspace-grid"><section className="panel preview-panel"><div className="panel-title"><div><span className="number">02</span><b>3D town preview</b></div><small>LIVE SCENE</small></div><TownPreview scene={scene} characters={story.characters} recRef={rendererRef}/><div className="preview-caption"><span>▣ <b>{scene?.place}</b></span><span>Three.js · Block-style world</span></div><div className="scene-narration">{scene?.narration}</div></section>
- <section className="panel editor"><div className="panel-title"><div><span className="number">03</span><b>Scene editor</b></div><small>{story.scenes.length} SCENES</small></div><div className="scene-list">{story.scenes.map((s,i)=><button key={i} className={"scene-row "+(selected===i?"selected":"")} onClick={()=>setSelected(i)}><span className="scene-num">{String(i+1).padStart(2,"0")}</span><span><b>{s.title}</b><small>{s.place}</small></span><span className="chev">›</span></button>)}</div>{scene&&<div className="fields"><label>SCENE TITLE<input value={scene.title} onChange={e=>update("title",e.target.value)}/></label><label>LOCATION<input value={scene.place} onChange={e=>update("place",e.target.value)}/></label><label>NARRATION<textarea value={scene.narration} onChange={e=>update("narration",e.target.value)}/></label><label>DIALOGUE<textarea value={scene.dialogue} onChange={e=>update("dialogue",e.target.value)}/></label><label>VISUAL ACTION<textarea value={scene.action} onChange={e=>update("action",e.target.value)}/></label></div>}</section></div>
+ <section className="panel editor"><div className="panel-title"><div><span className="number">03</span><b>Scene editor</b></div><small>{story.scenes.length} SCENES</small></div><div className="scene-list">{story.scenes.map((s,i)=><button key={i} className={"scene-row "+(selected===i?"selected":"")} onClick={()=>setSelected(i)}><span className="scene-num">{String(i+1).padStart(2,"0")}</span><span><b>{s.title}</b><small>{s.place}</small></span><span className="chev">›</span></button>)}</div>{scene&&<div className="fields"><label>SCENE TITLE<input value={scene.title} onChange={e=>update("title",e.target.value)}/></label><label>LOCATION<input value={scene.place} onChange={e=>update("place",e.target.value)}/></label><label>NARRATION<textarea value={scene.narration} onChange={e=>update("narration",e.target.value)}/></label><label>DIALOGUE<textarea value={scene.dialogue} onChange={e=>update("dialogue",e.target.value)}/></label><label>VISUAL ACTION<textarea value={scene.action} onChange={e=>update("action",e.target.value)}/><small className="field-hint">Use action verbs such as walks, notices, talks, reacts, or looks up. Town AI turns these into timed scene beats.</small></label></div>}</section></div>
  <section className="panel cast"><div className="panel-title"><div><span className="number">04</span><b>Episode cast</b></div><small>{story.characters.length} CHARACTERS</small></div><div className="cast-grid">{story.characters.map(c=><div className="cast-card" key={c.name}><div className="avatar" style={{"--shirt":c.color}}/><div><b>{c.name}</b><small>{c.role}</small></div></div>)}</div></section><footer>Town AI Studio · Prototype v0.1.0 <span>Story generation runs locally · AI services and full video rendering are future integrations</span></footer></div></main></div>;
 }
