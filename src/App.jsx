@@ -86,7 +86,7 @@ function TownPreview({scene,characters,recRef}) {
    if(beatRef.index!==bi){beatRef.index=bi;const b=beats[bi]||beats[0];setActiveBeat(bi);setSubtitle(b?.kind==="talk"?(b.caption||""):b?.caption||"");setShotName((b?.shot||"wide").toUpperCase()+" SHOT");}
    const beat=beats[bi]||beats[0];
    rigs.forEach((r,i)=>{
-    const actorWalk=(beat?.kind==="move"||walking)?(i===0?1:i===1?.45:0):0;
+    const actorWalk=beat?.kind==="move"?(i===0?1:i===1?.45:0):0;
     const step=t*5+r.phase,walkBlend=actorWalk*(t<duration*.72?1:Math.max(0,(duration-t)/(duration*.28)));
     const approach=THREE.MathUtils.smoothstep(t,0.5,Math.min(2.6,duration*.42));
     const offset=i===0?(walking?approach*1.35:Math.sin(progress*Math.PI)*.28):i===1?(walking?-approach*.55:0):0;
@@ -98,7 +98,7 @@ function TownPreview({scene,characters,recRef}) {
     r.torso.rotation.x=reacting&&t>duration*.38?-.13:Math.sin(t*1.2+r.phase)*.018;
     r.head.rotation.x=reacting&&t>duration*.38?-.1:Math.sin(t*1.5+r.phase)*.045;
     r.head.rotation.y=Math.sin(t*.8+r.phase)*.1;
-    const gesture=(beat?.kind==="talk"||talking)&&i===(dialogue.toLowerCase().startsWith("noah")?1:0)&&t>duration*.12&&t<duration*.88;
+    const gesture=beat?.kind==="talk"&&i===(dialogue.toLowerCase().startsWith("noah")?1:0)&&t>duration*.12&&t<duration*.88;
     r.leftArm.pivot.rotation.x=Math.sin(step)*.48*walkBlend+(gesture?-.35+Math.sin(t*5)*.12:0);
     r.rightArm.pivot.rotation.x=-Math.sin(step)*.48*walkBlend+(gesture?-.75+Math.sin(t*5)*.18:0);
     r.leftArm.pivot.rotation.z=.06+(gesture?.22:0);r.rightArm.pivot.rotation.z=-.06-(gesture?.18:0);
