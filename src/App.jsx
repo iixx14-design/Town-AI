@@ -73,7 +73,7 @@ function TownPreview({scene,characters,recRef}) {
    box(head,.16,.28,.42,p.hair||"#49352e",.27,.45,-.02,hair);
    // Simple readable face, placed on the front surface.
    box(head,.065,.075,.025,"#242832",-.15,.34,.337,eye);box(head,.065,.075,.025,"#242832",.15,.34,.337,eye);
-   box(head,.14,.025,.02,"#9d5e50",0,.19,.342,mat("#9d5e50"));
+   const mouth=box(head,.14,.025,.02,"#9d5e50",0,.19,.342,mat("#9d5e50"));
    // Optional wearable accessories are separate meshes attached to the head/body.
    const accessory=String(p.accessory||(i===0?"beanie":i===1?"headphones":"cap")).toLowerCase();
    if(accessory.includes("cap")||accessory.includes("hat")||accessory.includes("beanie")){
@@ -99,7 +99,7 @@ function TownPreview({scene,characters,recRef}) {
     }
     return {pivot:upperPivot,joint:elbow,wrist:end};
    }
-   const rig={name:p.name,root,torso,head,leftArm:limb(-1,true),rightArm:limb(1,true),leftLeg:limb(-1,false),rightLeg:limb(1,false),baseX:(i-1)*2.5,phase:i*.7};
+   const rig={name:p.name,root,torso,head,mouth,leftArm:limb(-1,true),rightArm:limb(1,true),leftLeg:limb(-1,false),rightLeg:limb(1,false),baseX:(i-1)*2.5,phase:i*.7};
    root.position.set(rig.baseX,0,0);world.add(root);rigs.push(rig);
   }
     const action=(scene?.action||"").toLowerCase(),dialogue=(scene?.dialogue||"").toLowerCase();
@@ -130,7 +130,7 @@ function TownPreview({scene,characters,recRef}) {
     r.torso.rotation.x=reacting&&t>duration*.38?-.13:Math.sin(t*1.2+r.phase)*.018;
     r.head.rotation.x=reacting&&t>duration*.38?-.1:Math.sin(t*1.5+r.phase)*.045;
     r.head.rotation.y=Math.sin(t*.8+r.phase)*.1;
-    const gesture=applies&&beat?.kind==="talk"&&t>duration*.12&&t<duration*.88;
+    const gesture=applies&&beat?.kind==="talk"&&t>duration*.12&&t<duration*.88;\n    r.mouth.scale.y=gesture?(0.65+Math.abs(Math.sin(t*11+r.phase))*3.2):1;
     r.leftArm.pivot.rotation.x=Math.sin(step)*.48*walkBlend+(gesture?-.35+Math.sin(t*5)*.12:0);
     r.rightArm.pivot.rotation.x=-Math.sin(step)*.48*walkBlend+(gesture?-.75+Math.sin(t*5)*.18:0);
     r.leftArm.pivot.rotation.z=.06+(gesture?.22:0);r.rightArm.pivot.rotation.z=-.06-(gesture?.18:0);
