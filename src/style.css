@@ -6,3 +6,10 @@
 .timeline-controls input[type=range]{flex:1;min-width:40px;accent-color:#9b80f3;cursor:pointer}
 .timeline-controls span{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:560px){.timeline-controls{gap:7px}.timeline-controls .primary{padding:9px 10px;min-width:90px}.timeline-controls span{font-size:9px}}
+
+.scene-subtitle{position:absolute;z-index:2;left:8%;right:8%;bottom:48px;text-align:center;padding:11px 16px;border-radius:9px;background:#111827d9;color:#fff;font-size:12px;line-height:1.45;box-shadow:0 8px 24px #0003;max-height:72px;overflow:hidden}
+.beat-track{height:13px;position:relative;margin:10px 3px 0;border-radius:8px;background:#252e3d}
+.beat{position:absolute;top:1px;width:7px;height:11px;border-radius:4px;background:#7c8799;transform:translateX(-50%);transition:background .15s,transform .15s}
+.beat.active{background:#b49aff;transform:translateX(-50%) scale(1.35);box-shadow:0 0 9px #a78bfa}
+.beat-label{font-size:10px;color:#aab4c5;padding:6px 3px 0;min-height:20px}
+.field-hint{display:block;color:#748198;font-size:9px;letter-spacing:0;line-height:1.45;margin-top:5px}
