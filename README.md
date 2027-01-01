@@ -1,26 +1,21 @@
-# Town AI Studio — v0.1.0
+# Town AI Studio
 
-A browser-based Roblox-style short-video story studio prototype.
-
-## Deploy
-This project is a Vite + React static site. Build with `npm install && npm run build`; publish the `dist` directory.
+A browser-based Roblox-style story and animation studio.
 
 ## Run locally
-`npm install` then `npm run dev`.
+`npm install`, then configure `AI_API_KEY` and `AI_MODEL` in your server environment. Optionally set `AI_BASE_URL` for an OpenAI-compatible API endpoint. Run with `npm start` or use `npm run dev` for frontend-only development.
+
+## AI integration
+The browser calls the Town AI server at `/api/generate`. The server securely keeps the provider key out of the browser and requests structured episode data: recurring characters, scenes, dialogue, timed character actions, and camera shots. It accepts OpenAI-compatible chat-completions endpoints. Never put provider keys in frontend code or commit them to GitHub.
+
+For a hosted deployment, use a Render Node web service with build command `npm install && npm run build`, start command `npm start`, and health check `/api/health`. Configure `AI_API_KEY` and `AI_MODEL` as private environment variables in Render. Optionally configure `AI_BASE_URL`. API access may have provider costs and age requirements; have a parent or project administrator manage any provider account and billing.
 
 ## Included
-- Episode idea input and local starter-story generation
-- Editable scene titles, locations, narration, dialogue and visual actions
-- Procedural Three.js block-style town and character preview
-- Eight-second WebM capture of the live preview
+- AI-generated multi-scene episodes with structured animation beats
+- Character-specific action cues, dialogue captions, and camera-shot planning
+- Editable scene and animation timeline
+- Procedural R6-inspired 3D town and characters
+- Eight-second WebM preview capture
 
-## Current limitations
-This is an early prototype, not a finished AI video generator. Story generation is a local rules-based starter engine, not a connected language model. There is no voice synthesis or full scripted animation yet. Export records an eight-second WebM preview, not a full MP4 episode. No API keys are collected or stored.
-
-## Next milestones
-1. Secure server-side AI provider integration.
-2. Character library, outfits and reusable animation clips.
-3. Timeline and scripted scene playback.
-4. Narration, text-to-speech and subtitles.
-5. Full episode rendering and MP4 export.
-6. Project persistence.
+## Limitations
+The AI generates a structured animation plan; the current Three.js renderer only interprets a subset of action types. This is not yet a full body-motion capture system or a complete episode video renderer. Export currently captures an eight-second WebM preview, not a full MP4 episode.
