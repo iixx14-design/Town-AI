@@ -61,7 +61,7 @@ function TownPreview({scene,characters,recRef}) {
   const reacting=/freeze|surprise|look up|discover|react|shock|flicker/.test(action);
   const talking=/talk|discuss|read|speaks|says|message|conversation/.test(action)||!!dialogue;
   let elapsed=time,last=performance.now(),frame=0,active=playing;
-  const api={play(){elapsed=0;last=performance.now();active=true;setTime(0);setPlaying(true);},pause(){active=false;setPlaying(false);},seek(v){elapsed=Math.max(0,Math.min(duration,v));last=performance.now();setTime(elapsed);}};
+  const api={play(){elapsed=0;last=performance.now();active=true;setTime(0);setPlaying(true);},resume(){last=performance.now();active=true;},pause(){active=false;setPlaying(false);},seek(v){elapsed=Math.max(0,Math.min(duration,v));last=performance.now();setTime(elapsed);}};
   if(recRef)recRef.current={renderer,...api};
   const draw=(now)=>{
    frame=requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -100,7 +100,7 @@ function TownPreview({scene,characters,recRef}) {
   return()=>{cancelAnimationFrame(frame);window.removeEventListener("resize",resize);renderer.dispose();if(el.contains(renderer.domElement))el.removeChild(renderer.domElement);if(recRef)recRef.current=null;};
  },[characters,scene,recRef,duration]);
  useEffect(()=>{if(recRef?.current){recRef.current.seek(time);if(playing)recRef.current.playing=true;}},[time]);
- return <div><div className="preview-canvas" ref={host}><div className="scene-chip">{scene?.place||"Town Square"}</div><div className="preview-bottom"><b>{scene?.title||"Your town story"}</b><span>ANIMATED SCENE</span></div></div><div className="timeline-controls"><button className="primary" onClick={()=>{if(playing){setPlaying(false);recRef.current?.pause?.();}else{if(time>=duration)recRef.current?.play?.();else setPlaying(true);}}}>{playing?"Ⅱ Pause":"▶ Play scene"}</button><input aria-label="Scene timeline" type="range" min="0" max={duration} step=".1" value={time} onChange={e=>{setTime(Number(e.target.value));recRef.current?.seek?.(Number(e.target.value));}}/><span>{time.toFixed(1)}s / {duration}s</span></div></div>;
+ return <div><div className="preview-canvas" ref={host}><div className="scene-chip">{scene?.place||"Town Square"}</div><div className="preview-bottom"><b>{scene?.title||"Your town story"}</b><span>ANIMATED SCENE</span></div></div><div className="timeline-controls"><button className="primary" onClick={()=>{if(playing){setPlaying(false);recRef.current?.pause?.();}else{if(time>=duration)recRef.current?.play?.();else{recRef.current?.resume?.();setPlaying(true);}}}}>{playing?"Ⅱ Pause":"▶ Play scene"}</button><input aria-label="Scene timeline" type="range" min="0" max={duration} step=".1" value={time} onChange={e=>{setTime(Number(e.target.value));recRef.current?.seek?.(Number(e.target.value));}}/><span>{time.toFixed(1)}s / {duration}s</span></div></div>;
 }
 export default function App(){
  const [idea,setIdea]=useState("Nobody in town is allowed to sleep after midnight"),[story,setStory]=useState(()=>makeStory("Nobody in town is allowed to sleep after midnight")),[selected,setSelected]=useState(0),[notice,setNotice]=useState("Ready to create"),[recording,setRecording]=useState(false);
